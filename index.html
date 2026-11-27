@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Form Folio is a role-based portfolio showcase platform where creators submit projects and admins review them.">
+  <meta name="color-scheme" content="light dark">
+  <title>Form Folio | Portfolio Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700;12..96,800&amp;family=Rubik+Mono+One&amp;display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script src="vendor/sql-wasm.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="scroll-progress" aria-hidden="true"></div>
+
+  <!-- Decorative moving banner. Hidden from screen readers because it only repeats the brand message. -->
+  <div class="ticker" aria-hidden="true">
+    <p class="ticker-track">
+      <span>★ Form Folio ★ Work on display ★ Create ★ Submit ★ Review ★ Showcase ★ Form Folio ★ Work on display ★ Create ★ Submit ★ Review ★ Showcase </span>
+      <span>★ Form Folio ★ Work on display ★ Create ★ Submit ★ Review ★ Showcase ★ Form Folio ★ Work on display ★ Create ★ Submit ★ Review ★ Showcase </span>
+    </p>
+  </div>
+
+  <header class="site-header">
+    <a class="brand" href="#showcase" onclick="event.preventDefault(); showPage('showcase')">Form&nbsp;Folio<span class="brand-dot">.</span></a>
+
+    <nav aria-label="Main navigation">
+      <ul class="nav-list">
+        <li><button type="button" id="nav-showcase" onclick="showPage('showcase')">Showcase</button></li>
+        <li hidden><button type="button" id="nav-dashboard" onclick="showPage('dashboard')">Dashboard</button></li>
+        <li hidden><button type="button" id="nav-saved" onclick="showPage('saved')">Saved</button></li>
+        <li hidden><button type="button" id="nav-reviews" onclick="showPage('reviews')">Review queue</button></li>
+        <li hidden><button type="button" id="nav-reports" onclick="showPage('reports')">Reports</button></li>
+        <li hidden><button type="button" id="nav-users" onclick="showPage('users')">Users</button></li>
+        <li hidden><button type="button" id="nav-activity" onclick="showPage('activity')">Activity</button></li>
+      </ul>
+    </nav>
+
+    <div class="account" role="group" aria-label="Account and display options">
+      <button type="button" id="theme-button" class="theme-toggle" aria-pressed="false" onclick="toggleTheme()">
+        <span aria-hidden="true" id="theme-icon">☾</span> <span id="theme-label">Dark mode</span>
+      </button>
+      <span id="account-name" class="account-name"></span>
+      <button type="button" id="login-button" onclick="showPage('login')">Sign in</button>
+      <button type="button" id="register-button" class="primary" onclick="showPage('register')">Create account</button>
+      <button type="button" id="logout-button" onclick="logout()" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <p id="message" role="status" aria-live="polite"></p>
+    <noscript><p class="noscript">Please enable JavaScript to browse and manage projects.</p></noscript>
+
+    <!-- SHOWCASE: public page -->
+    <section id="showcase" aria-labelledby="showcase-heading">
+      <header class="hero">
+        <div class="hero-text">
+          <p class="eyebrow">The portfolio showcase</p>
+          <h1 id="showcase-heading">
+            <span class="word word-one">Work</span>
+            <span class="word word-two">on</span>
+            <span class="word word-three">display.</span>
+          </h1>
+          <p class="hero-lede">Creators submit. Admins review. Only approved work goes live.</p>
+          <a class="button" href="#gallery-heading">Explore projects ↓</a>
+        </div>
+        <figure class="hero-art">
+          <img src="hero.svg" alt="" width="542" height="433">
+          <figcaption class="sticker" aria-hidden="true">100%<br>reviewed</figcaption>
+        </figure>
+      </header>
+
+      <section class="stats" aria-labelledby="stats-heading">
+        <h2 id="stats-heading" class="visually-hidden">Showcase at a glance</h2>
+        <dl class="stat-row">
+          <div class="stat"><dt>Live projects</dt><dd id="stat-projects">0</dd></div>
+          <div class="stat"><dt>Creators</dt><dd id="stat-creators">0</dd></div>
+          <div class="stat"><dt>Total likes</dt><dd id="stat-likes">0</dd></div>
+        </dl>
+      </section>
+
+      <section class="how" aria-labelledby="how-heading">
+        <h2 id="how-heading">How it works</h2>
+        <ol class="steps">
+          <li><strong>Create</strong> a draft in your dashboard.</li>
+          <li><strong>Submit</strong> it for review.</li>
+          <li><strong>Review</strong>: an admin approves or sends feedback.</li>
+          <li><strong>Showcase</strong>: approved work goes live for everyone.</li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="gallery-heading">
+        <h2 id="gallery-heading">Featured projects</h2>
+        <form class="filters" role="search" aria-label="Search the showcase" onsubmit="event.preventDefault(); renderProjects()">
+          <label for="search">Search projects
+            <input id="search" type="search" placeholder="Title, summary or creator" oninput="renderProjects()">
+          </label>
+          <label for="category-filter">Category
+            <select id="category-filter" onchange="renderProjects()">
+              <option value="All">All categories</option>
+              <option>Design</option><option>Branding</option>
+              <option>Photography</option><option>Development</option>
+            </select>
+          </label>
+          <label for="sort-filter">Sort by
+            <select id="sort-filter" onchange="renderProjects()">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="title">Title A–Z</option>
+              <option value="likes">Most liked</option>
+            </select>
+          </label>
+          <button type="submit">Search</button>
+        </form>
+        <p class="count"><output id="gallery-count" for="search category-filter sort-filter"></output></p>
+        <ul id="gallery" class="project-grid"></ul>
+      </section>
+    </section>
+
+    <!-- SIGN IN -->
+    <section id="login" class="form-panel" aria-labelledby="login-heading" hidden>
+      <header>
+        <h1 id="login-heading">Sign in</h1>
+      </header>
+      <form onsubmit="event.preventDefault(); login()">
+        <fieldset>
+          <legend>Your account</legend>
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" autocomplete="email" required maxlength="120">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" autocomplete="current-password" required maxlength="100">
+          <p id="login-error" class="error" role="alert"></p>
+          <button class="primary" type="submit">Sign in</button>
+        </fieldset>
+      </form>
+      <aside aria-labelledby="demo-heading">
+        <h2 id="demo-heading">Try a sample account</h2>
+        <p>No password needed. Pick a role to explore.</p>
+        <button type="button" onclick="demoLogin('creator')">Demo Creator</button>
+        <button type="button" onclick="demoLogin('admin')">Demo Admin</button>
+      </aside>
+    </section>
+
+    <!-- REGISTER -->
+    <section id="register" class="form-panel" aria-labelledby="register-heading" hidden>
+      <header>
+        <h1 id="register-heading">Create a creator account</h1>
+        <p id="password-help">Use a demo password with at least 8 characters.</p>
+      </header>
+      <form onsubmit="event.preventDefault(); register()">
+        <fieldset>
+          <legend>Your details</legend>
+          <label for="register-name">Full name</label>
+          <input id="register-name" required maxlength="60" autocomplete="name">
+          <label for="register-email">Email</label>
+          <input id="register-email" type="email" required maxlength="120" autocomplete="email">
+          <label for="register-password">Password</label>
+          <input id="register-password" type="password" required minlength="8" maxlength="100" autocomplete="new-password" aria-describedby="password-help">
+          <p id="register-error" class="error" role="alert"></p>
+          <button class="primary" type="submit">Create account</button>
+        </fieldset>
+      </form>
+    </section>
+
+    <!-- DASHBOARD: signed-in users -->
+    <section id="dashboard" aria-labelledby="dashboard-heading" hidden>
+      <header class="page-header">
+        <h1 id="dashboard-heading">My projects</h1>
+        <button id="new-project" type="button" class="primary" onclick="openEditor('')">+ New project</button>
+      </header>
+      <form class="filters" role="search" aria-label="Search your projects" onsubmit="event.preventDefault(); renderProjects()">
+        <label for="workspace-search">Search projects
+          <input id="workspace-search" type="search" oninput="renderProjects()">
+        </label>
+        <label for="status-filter">Status
+          <select id="status-filter" onchange="renderProjects()">
+            <option value="All">All statuses</option>
+            <option>Draft</option><option>In review</option>
+            <option>Approved</option><option>Rejected</option>
+          </select>
+        </label>
+        <label for="workspace-sort">Sort by
+          <select id="workspace-sort" onchange="renderProjects()">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="title">Title A–Z</option>
+            <option value="likes">Most liked</option>
+          </select>
+        </label>
+      </form>
+      <p class="count"><output id="workspace-count" for="workspace-search status-filter workspace-sort"></output></p>
+      <ul id="workspace-projects" class="project-grid"></ul>
+    </section>
+
+    <!-- SAVED: projects the signed-in user liked -->
+    <section id="saved" aria-labelledby="saved-heading" hidden>
+      <header class="page-header">
+        <h1 id="saved-heading">Saved projects</h1>
+        <p>Everything you have liked, in one place.</p>
+      </header>
+      <p class="count"><output id="saved-count"></output></p>
+      <ul id="saved-projects" class="project-grid"></ul>
+    </section>
+
+    <!-- EDITOR -->
+    <section id="editor" class="form-panel" aria-labelledby="editor-heading" hidden>
+      <header>
+        <h1 id="editor-heading">New project</h1>
+        <p id="edit-help">Saving an approved project as a draft removes it from the showcase until it is reviewed again.</p>
+      </header>
+      <form onsubmit="event.preventDefault(); saveProject()">
+        <fieldset>
+          <legend>Project details</legend>
+          <label for="project-title">Project title</label>
+          <input id="project-title" required maxlength="80">
+          <label for="project-category">Category</label>
+          <select id="project-category">
+            <option>Design</option><option>Branding</option>
+            <option>Photography</option><option>Development</option>
+          </select>
+          <label for="project-summary">Short summary</label>
+          <input id="project-summary" required maxlength="125" oninput="updateCounter('project-summary', 'summary-counter', 125)" aria-describedby="summary-counter">
+          <small class="counter"><output id="summary-counter">0 / 125</output></small>
+          <label for="project-description">Description</label>
+          <textarea id="project-description" required maxlength="1500" rows="5" oninput="updateCounter('project-description', 'description-counter', 1500)" aria-describedby="description-counter"></textarea>
+          <small class="counter"><output id="description-counter">0 / 1500</output></small>
+          <label for="project-url">Project link (optional)</label>
+          <input id="project-url" type="url" maxlength="500" placeholder="https://example.com">
+          <p id="project-error" class="error" role="alert"></p>
+          <button class="primary" type="submit">Save draft</button>
+          <button type="button" onclick="showPage('dashboard')">Cancel</button>
+        </fieldset>
+      </form>
+    </section>
+
+    <!-- REVIEW QUEUE: admin only -->
+    <section id="reviews" aria-labelledby="reviews-heading" hidden>
+      <header class="page-header">
+        <h1 id="reviews-heading">Review queue</h1>
+        <p>Open a submission to approve it or give feedback.</p>
+      </header>
+      <p class="count"><output id="review-count"></output></p>
+      <ul id="review-projects" class="project-grid"></ul>
+    </section>
+
+    <!-- REPORTS -->
+    <section id="reports" aria-labelledby="reports-heading" hidden>
+      <header class="page-header">
+        <h1 id="reports-heading">Portfolio report</h1>
+        <p id="report-total"></p>
+      </header>
+      <dl class="stat-row">
+        <div class="stat"><dt>Projects</dt><dd id="report-projects">0</dd></div>
+        <div class="stat"><dt>Approval rate</dt><dd id="report-rate">0%</dd></div>
+        <div class="stat"><dt>Likes received</dt><dd id="report-likes">0</dd></div>
+      </dl>
+      <div class="table-container">
+        <table>
+          <caption>Projects by review status</caption>
+          <thead><tr><th scope="col">Status</th><th scope="col">Projects</th><th scope="col">Share</th></tr></thead>
+          <tbody id="status-report"></tbody>
+          <tfoot id="status-foot"></tfoot>
+        </table>
+        <table>
+          <caption>Projects by category</caption>
+          <thead><tr><th scope="col">Category</th><th scope="col">Projects</th><th scope="col">Share</th></tr></thead>
+          <tbody id="category-report"></tbody>
+          <tfoot id="category-foot"></tfoot>
+        </table>
+      </div>
+      <button type="button" class="primary" onclick="downloadReport()">Download CSV</button>
+    </section>
+
+    <!-- USERS: admin only -->
+    <section id="users" aria-labelledby="users-heading" hidden>
+      <header class="page-header">
+        <h1 id="users-heading">User management</h1>
+        <p>Review who has an account and change roles when needed.</p>
+      </header>
+      <div class="table-container">
+        <table>
+          <caption>All accounts</caption>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Role</th>
+              <th scope="col">Projects</th>
+              <th scope="col">Approved</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody id="users-table"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ACTIVITY -->
+    <section id="activity" aria-labelledby="activity-heading" hidden>
+      <header class="page-header">
+        <h1 id="activity-heading">Activity</h1>
+      </header>
+      <ol id="notifications" class="timeline" reversed></ol>
+    </section>
+
+    <!-- CREATOR PROFILE: public page -->
+    <section id="profile" aria-labelledby="profile-heading" hidden>
+      <header class="profile-header">
+        <span id="profile-avatar" class="avatar" aria-hidden="true"></span>
+        <div>
+          <p class="eyebrow">Creator profile</p>
+          <h1 id="profile-heading">Creator</h1>
+          <dl class="inline-stats">
+            <div><dt>Live projects</dt><dd id="profile-projects-count">0</dd></div>
+            <div><dt>Likes</dt><dd id="profile-likes-count">0</dd></div>
+          </dl>
+        </div>
+        <button type="button" onclick="showPage('showcase')">← Back to showcase</button>
+      </header>
+      <h2 class="visually-hidden">Approved projects</h2>
+      <ul id="profile-projects" class="project-grid"></ul>
+    </section>
+  </main>
+
+  <dialog id="project-dialog" aria-labelledby="detail-title">
+    <article>
+      <header class="dialog-header">
+        <h2 id="detail-title">Project details</h2>
+        <form method="dialog">
+          <button type="submit" aria-label="Close project details">✕</button>
+        </form>
+      </header>
+      <figure class="detail-figure">
+        <img id="detail-cover" class="cover" alt="" width="420" height="212">
+      </figure>
+      <p id="detail-summary" class="lede"></p>
+      <p id="detail-description" class="preserve-lines"></p>
+      <dl class="detail-list">
+        <dt>Creator</dt><dd id="detail-owner"></dd>
+        <dt>Category</dt><dd id="detail-category"></dd>
+        <dt>Status</dt><dd id="detail-status"></dd>
+        <dt>Last updated</dt><dd><time id="detail-updated"></time></dd>
+        <dt>Likes</dt><dd id="detail-likes"></dd>
+      </dl>
+      <p id="detail-feedback" class="preserve-lines feedback"></p>
+      <a id="detail-link" class="button" target="_blank" rel="noopener noreferrer">Visit project ↗</a>
+      <form id="review-form" onsubmit="event.preventDefault()" hidden>
+        <fieldset>
+          <legend>Admin review</legend>
+          <label for="review-feedback">Reviewer feedback (required when rejecting)</label>
+          <textarea id="review-feedback" maxlength="500" rows="3"></textarea>
+          <p id="review-error" class="error" role="alert"></p>
+          <button type="button" class="primary" onclick="reviewProject('Approved')">Approve and publish</button>
+          <button type="button" onclick="reviewProject('Rejected')">Reject</button>
+        </fieldset>
+      </form>
+    </article>
+  </dialog>
+
+  <footer class="site-footer">
+    <p><strong>Form Folio</strong> · Portfolio showcase</p>
+    <nav aria-label="Footer navigation">
+      <a href="#main-content">Back to top ↑</a>
+    </nav>
+    <p><small>An educational prototype built with <abbr title="HyperText Markup Language">HTML</abbr>, <abbr title="Cascading Style Sheets">CSS</abbr> and <abbr title="JavaScript">JS</abbr>. Data stays in this browser.</small></p>
+  </footer>
+</body>
+</html>
